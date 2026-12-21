@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# UnjaniGram — Backend Media Sosial & NoSQL Engineering Lab
 
-## Getting Started
+Proyek **Tugas Besar Basis Data NoSQL** yang merancang dan membangun backend serta antarmuka eksplorasi media sosial **UnjaniGram** (gabungan konsep X/Twitter dan Instagram) menggunakan **Next.js App Router**, **TypeScript**, dan **Official MongoDB Node.js Driver**.
 
-First, run the development server:
+## Tech Stack
 
-```bash
+- **Framework**: Next.js (App Router, React 19, TypeScript)
+- **Database**: MongoDB (5 collection utama + Replica Set `rs0` untuk Multi-Document ACID Transactions)
+- **Database Driver**: Official `mongodb` Node.js Driver (tanpa ODM agar MQL 1:1 sejajar dengan `mongosh`)
+- **Validation & Fetching**: `zod`, `swr`
+- **Styling & Icons**: Tailwind CSS, `clsx`, `tailwind-merge`, `class-variance-authority`, `lucide-react`
+- **CLI Tooling & Testing**: `tsx`, `dotenv`, `@faker-js/faker`, `vitest`
+
+## Arsitektur Berlapis & Modularitas
+
+Proyek ini memisahkan tanggung jawab (*Single Responsibility Principle*) ke dalam 4 zona arsitektur tegas dengan penegakan otomatis via `eslint.config.mjs`:
+
+- `src/shared/` — Konstanta domain, Zod schema, amplop API, & DTO JSON-safe (isomorphic).
+- `src/server/{config,db,http,modules}/` — Konfigurasi server, DB infra (`client`, `transaction`, `models`, `collections`), HTTP adapters, dan vertical modules (`*.repository.ts` → `*.mapper.ts` → `*.service.ts`).
+- `src/components/` & `src/features/` — UI primitif reusable & modul fitur vertikal per kapabilitas.
+- `src/app/` — Delivery shell tipis (Pages dengan `<Suspense>` streaming + Route Handlers tipis).
+
+## Status Saat Ini
+
+Fase 1 (**Setup Project + PRD + Spesifikasi + Rancangan Sistem & Skema NoSQL**) telah selesai. Implementasi modul fitur (`db:init`, `db:seed`, ACID Follow API, 4 Aggregation Pipelines, Benchmark `.explain("executionStats")`, dan UI dual-mode) akan dijalankan pada Fase 2 setelah spesifikasi disetujui.
+
+## Dokumentasi Rancangan Lokal (`spec/` & `docs/` — Gitignored)
+
+Seluruh dokumen panduan rekayasa lengkap disimpan secara lokal dan di-ignore dari Git (`.gitignore`):
+
+- `spec/capability-map.md` — Peta 7 kapabilitas, urutan build DAG, & pembagian tim 3 orang
+- `spec/SPEC.md` — Spesifikasi induk V1, struktur target lengkap, batas kerja, dan kriteria sukses
+- `docs/PRD.md` — Product Requirements Document aplikasi sosial modern + DB Lab (`FR-01`–`FR-20` & `NFR-01`–`NFR-10`)
+- `docs/DATABASE_SCHEMA.md` — Skema 5 collection, kalkulasi BSON 16 MB, `$jsonSchema` lengkap, 12 index ESR + TTL, & MQL
+- `docs/SYSTEM_DESIGN.md` — Arsitektur berlapis backend & frontend, C4, *sequence diagrams*, dan ADR-001 s/d ADR-006
+- `docs/FRONTEND_UI_DESIGN.md` — Sistem desain UI/UX, token warna & WCAG 2.1 AA, wireframe semua halaman, & spesifikasi komponen
+- `docs/API_CONTRACT.md` — Kontrak REST API lengkap beserta payload JSON & katalog error
+- `docs/IMPLEMENTATION_PLAN.md` — Tahapan implementasi lengkap (`Tahap 0`–`Tahap 6` / `Task 1`–`Task 10` TDD) & susunan pengumpulan `.zip`
+- `tasks/todo.md` — Checklist pelacak progres & *ledger* eksekusi implementasi
+
+## Cara Menjalankan
+
+```powershell
+# 1. Periksa koneksi MongoDB & status Redis
+npm run db:check
+
+# 2. Uji khusus koneksi Redis Cloud (PING + SET/GET foo -> bar)
+npm run redis:check
+
+# 3. Jalankan Next.js development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+
+# 4. Pemeriksaan tipe, lint, dan build
+npm run typecheck
+npm run lint
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Integrasi Redis Sementara (Opsional / Pluggable)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Redis diintegrasikan secara terisolasi di `src/server/cache/` dengan pola *Cache-Aside* dan fallback otomatis ke MongoDB. Atur kredensial **hanya** di `.env.local` (lihat template `.env.example`), dan nonaktifkan kapan saja dengan:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```env
+REDIS_ENABLED=false
+```
 
-## Learn More
+### Mengaktifkan MongoDB Replica Set (`rs0`) untuk ACID Transaction
 
-To learn more about Next.js, take a look at the following resources:
+Multi-document ACID transactions di MongoDB membutuhkan **Replica Set**. Jika port `27017` lokal Anda berjalan sebagai *standalone*, aktifkan Replica Set terpisah pada port `27018`:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```powershell
+# Opsi A: Native Windows PowerShell helper
+.\scripts\start-local-rs.ps1
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+# Opsi B: Docker Compose
+docker compose up -d
+```
 
-## Deploy on Vercel
+Setelah aktif, perbarui `.env.local` agar `MONGODB_URI` mengarah ke:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```env
+MONGODB_URI=mongodb://127.0.0.1:27018/unjanigram?replicaSet=rs0&directConnection=true
+```

@@ -9,33 +9,84 @@
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
+.pnpm-store/
 
-# testing
+# testing & coverage
 /coverage
+.nyc_output/
+test-results/
+playwright-report/
 
-# next.js
+# next.js, turbopack & production builds
 /.next/
 /out/
+/build/
+/dist/
+.turbo/
 
-# production
-/build
+# typescript & linter caches
+*.tsbuildinfo
+next-env.d.ts
+.eslintcache
 
-# misc
-.DS_Store
+# environment variables & secrets
+.env
+.env*
+!.env.example
 *.pem
+*.key
+*.crt
 
-# debug
+# local database replica set, mongodump, redis persistence & submission archives
+.data/
+backups/
+dump/
+*.bson
+*.bson.gz
+*.metadata.json
+*.metadata.json.gz
+*.archive
+*.archive.gz
+dump.rdb
+appendonly.aof
+*.zip
+
+# local design, specification & planning markdown blueprints
+/docs/
+/spec/
+/tasks/
+/plans/
+
+# logs & temp/scratch files
+logs/
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+tmp/
+temp/
+.tmp/
+.cache/
 
-# env files (can opt-in for committing if needed)
-.env*
+# OS metadata
+.DS_Store
+._*
+*~
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
 
-# vercel
+# editors & IDEs
+.idea/
+*.swp
+*.swo
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# deployment
 .vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+AGENTS.md
