@@ -24,6 +24,7 @@ export const usersValidator: Document = {
       fullName: { bsonType: "string", minLength: 2, maxLength: 80 },
       email: {
         bsonType: "string",
+        maxLength: 254,
         pattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
       },
       bio: { bsonType: "string", maxLength: 240 },

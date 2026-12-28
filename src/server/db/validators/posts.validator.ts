@@ -45,7 +45,7 @@ export const postsValidator: Document = {
         items: { bsonType: "string", pattern: "^[a-z0-9_]{1,50}$" },
       },
       location: {
-        bsonType: ["object", "null"],
+        bsonType: "object",
         required: ["type", "coordinates", "placeName"],
         additionalProperties: false,
         properties: {

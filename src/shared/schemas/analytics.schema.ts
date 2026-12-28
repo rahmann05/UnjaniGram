@@ -1,8 +1,8 @@
 import { z } from "zod";
 import {
   booleanQueryParamSchema,
-  normalizeHashtag,
   objectIdStringSchema,
+  optionalHashtagQuerySchema,
 } from "./common.schema";
 
 export const trendingQuerySchema = z.object({
@@ -30,11 +30,7 @@ export type TopCreatorsQuery = z.infer<typeof topCreatorsQuerySchema>;
 
 export const searchPostsQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
-  hashtag: z
-    .string()
-    .trim()
-    .optional()
-    .transform((value) => (value ? normalizeHashtag(value) : undefined)),
+  hashtag: optionalHashtagQuerySchema,
   mode: z.enum(["posts", "authors"]).default("posts"),
   limit: z.coerce.number().int().min(1).max(50).default(10),
 });

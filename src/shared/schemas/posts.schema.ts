@@ -1,8 +1,9 @@
 import { z } from "zod";
 import {
+  hashtagTokenSchema,
   httpUrlSchema,
-  normalizeHashtag,
   objectIdStringSchema,
+  optionalHashtagQuerySchema,
   paginationQuerySchema,
 } from "./common.schema";
 
@@ -33,19 +34,15 @@ export const createPostBodySchema = z.object({
     .min(1, "Konten unggahan tidak boleh kosong")
     .max(1000, "Konten unggahan maksimal 1000 karakter"),
   mediaUrls: z.array(httpUrlSchema).max(4).default([]),
-  extraHashtags: z.array(z.string().trim()).max(20).optional(),
-  hashtags: z.array(z.string().trim()).max(20).optional(),
+  extraHashtags: z.array(hashtagTokenSchema).max(20).optional(),
+  hashtags: z.array(hashtagTokenSchema).max(20).optional(),
   location: postLocationInputSchema.optional(),
 });
 
 export type CreatePostBody = z.infer<typeof createPostBodySchema>;
 
 export const listPostsQuerySchema = paginationQuerySchema.extend({
-  hashtag: z
-    .string()
-    .trim()
-    .optional()
-    .transform((value) => (value ? normalizeHashtag(value) : undefined)),
+  hashtag: optionalHashtagQuerySchema,
   authorId: objectIdStringSchema.optional(),
 });
 

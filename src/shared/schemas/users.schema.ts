@@ -21,6 +21,7 @@ export const createUserBodySchema = z.object({
     .string()
     .trim()
     .toLowerCase()
+    .max(254, "Email maksimal 254 karakter")
     .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, "Format email tidak valid"),
   bio: z.string().trim().max(240).default(""),
   avatarUrl: httpUrlSchema.optional(),

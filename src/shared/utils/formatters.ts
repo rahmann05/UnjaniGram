@@ -4,32 +4,60 @@ const ONE_DECIMAL_ID = new Intl.NumberFormat("id-ID", {
   maximumFractionDigits: 1,
 });
 
-function formatUnit(value: number, suffix: string): string {
-  return `${ONE_DECIMAL_ID.format(value)} ${suffix}`;
-}
+const COMPACT_TIERS = [
+  { threshold: 1_000_000_000, suffix: "M" },
+  { threshold: 1_000_000, suffix: "jt" },
+  { threshold: 1_000, suffix: "rb" },
+] as const;
 
 export function formatCompactNumber(value: number): string {
+  if (!Number.isFinite(value)) return "0";
+
+  const sign = value < 0 ? -1 : 1;
   const abs = Math.abs(value);
-  if (abs >= 1_000_000_000) {
-    return formatUnit(value / 1_000_000_000, "M");
+
+  for (let i = 0; i < COMPACT_TIERS.length; i++) {
+    const tier = COMPACT_TIERS[i];
+    if (abs >= tier.threshold) {
+      const rounded = Math.round((abs / tier.threshold) * 10) / 10;
+      const higher = i > 0 ? COMPACT_TIERS[i - 1] : undefined;
+      if (higher && rounded * tier.threshold >= higher.threshold) {
+        return `${ONE_DECIMAL_ID.format(sign * Math.round((abs / higher.threshold) * 10) / 10)} ${higher.suffix}`;
+      }
+      return `${ONE_DECIMAL_ID.format(sign * rounded)} ${tier.suffix}`;
+    }
   }
-  if (abs >= 1_000_000) {
-    return formatUnit(value / 1_000_000, "jt");
-  }
-  if (abs >= 1_000) {
-    return formatUnit(value / 1_000, "rb");
-  }
+
   return String(value);
 }
 
+function calendarMonthDiff(earlier: Date, later: Date): number {
+  const raw =
+    (later.getFullYear() - earlier.getFullYear()) * 12 +
+    (later.getMonth() - earlier.getMonth()) -
+    (later.getDate() < earlier.getDate() ? 1 : 0);
+  return Math.max(1, raw);
+}
+
 export function formatRelativeTimeId(
-  isoDate: string,
+  dateInput: string | Date,
   now: Date = new Date()
 ): string {
-  const targetMs = Date.parse(isoDate);
+  const targetMs =
+    dateInput instanceof Date ? dateInput.getTime() : Date.parse(dateInput);
   if (Number.isNaN(targetMs)) return "-";
 
   const diffSeconds = Math.floor((now.getTime() - targetMs) / 1000);
+  if (diffSeconds < -5) {
+    const ahead = Math.abs(diffSeconds);
+    if (ahead < 60) return `dalam ${ahead} dtk`;
+    const aheadMin = Math.floor(ahead / 60);
+    if (aheadMin < 60) return `dalam ${aheadMin} mnt`;
+    const aheadHours = Math.floor(aheadMin / 60);
+    if (aheadHours < 24) return `dalam ${aheadHours} jam`;
+    return `dalam ${Math.floor(aheadHours / 24)} hari`;
+  }
+
   if (diffSeconds < 60) return "baru saja";
 
   const diffMinutes = Math.floor(diffSeconds / 60);
@@ -41,11 +69,10 @@ export function formatRelativeTimeId(
   const diffDays = Math.floor(diffHours / 24);
   if (diffDays < 30) return `${diffDays} hari lalu`;
 
-  const diffMonths = Math.floor(diffDays / 30);
+  const diffMonths = calendarMonthDiff(new Date(targetMs), now);
   if (diffMonths < 12) return `${diffMonths} bln lalu`;
 
-  const diffYears = Math.floor(diffMonths / 12);
-  return `${diffYears} thn lalu`;
+  return `${Math.floor(diffMonths / 12)} thn lalu`;
 }
 
 export function formatGeoCoordinates(coordinates: [number, number]): string {

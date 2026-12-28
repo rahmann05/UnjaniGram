@@ -72,15 +72,39 @@ export const COLLECTION_INDEX_SPECS: Record<CollectionName, IndexDescription[]> 
   ],
 };
 
+function isIndexConflictError(error: unknown): boolean {
+  return (
+    error instanceof MongoServerError &&
+    (error.code === 85 || error.code === 86)
+  );
+}
+
 export async function ensureAllIndexes(
   db: Db
 ): Promise<Record<string, string[]>> {
   const indexesCreated: Record<string, string[]> = {};
 
   for (const collectionName of Object.values(COLLECTIONS)) {
+    const collection = db.collection(collectionName);
     const specs = COLLECTION_INDEX_SPECS[collectionName];
-    const created = await db.collection(collectionName).createIndexes(specs);
-    indexesCreated[collectionName] = created;
+
+    try {
+      indexesCreated[collectionName] = await collection.createIndexes(specs);
+    } catch (error) {
+      if (!isIndexConflictError(error)) throw error;
+
+      const created: string[] = [];
+      for (const spec of specs) {
+        try {
+          created.push(await collection.createIndex(spec.key, spec));
+        } catch (specError) {
+          if (!isIndexConflictError(specError) || !spec.name) throw specError;
+          await collection.dropIndex(spec.name);
+          created.push(await collection.createIndex(spec.key, spec));
+        }
+      }
+      indexesCreated[collectionName] = created;
+    }
   }
 
   return indexesCreated;

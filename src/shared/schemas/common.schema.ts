@@ -27,14 +27,55 @@ export const paginationQuerySchema = z.object({
 
 export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
 
+export const HASHTAG_ITEM_REGEX = /^[a-z0-9_]{1,50}$/;
+
 export const booleanQueryParamSchema = z
-  .union([z.boolean(), z.enum(["true", "false", "1", "0"])])
+  .union([z.boolean(), z.string()])
   .optional()
-  .transform((value) => {
-    if (value === true || value === "true" || value === "1") return true;
-    return false;
+  .transform((value, ctx) => {
+    if (value === undefined) return false;
+    if (typeof value === "boolean") return value;
+    const normalized = value.trim().toLowerCase();
+    if (normalized === "" || normalized === "false" || normalized === "0") {
+      return false;
+    }
+    if (normalized === "true" || normalized === "1") {
+      return true;
+    }
+    ctx.addIssue({
+      code: "custom",
+      message: "Nilai boolean tidak valid (gunakan true, false, 1, atau 0).",
+    });
+    return z.NEVER;
   });
 
 export function normalizeHashtag(tag: string): string {
   return tag.trim().replace(/^#+/, "").toLowerCase();
 }
+
+export const hashtagTokenSchema = z
+  .string()
+  .trim()
+  .transform((value) => normalizeHashtag(value))
+  .refine(
+    (value) => HASHTAG_ITEM_REGEX.test(value),
+    "Tagar harus 1-50 karakter huruf kecil, angka, atau underscore"
+  );
+
+export const optionalHashtagQuerySchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value, ctx) => {
+    if (!value) return undefined;
+    const normalized = normalizeHashtag(value);
+    if (!normalized) return undefined;
+    if (!HASHTAG_ITEM_REGEX.test(normalized)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Tagar harus 1-50 karakter huruf kecil, angka, atau underscore",
+      });
+      return z.NEVER;
+    }
+    return normalized;
+  });

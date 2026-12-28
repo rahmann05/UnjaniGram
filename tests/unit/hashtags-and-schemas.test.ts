@@ -16,7 +16,7 @@ import { createCommentBodySchema } from "@/shared/schemas/comments.schema";
 import { followActionBodySchema } from "@/shared/schemas/follows.schema";
 import { purgeSpamQuerySchema } from "@/shared/schemas/moderation.schema";
 import { listNotificationsQuerySchema } from "@/shared/schemas/notifications.schema";
-import { createPostBodySchema } from "@/shared/schemas/posts.schema";
+import { createPostBodySchema, listPostsQuerySchema } from "@/shared/schemas/posts.schema";
 import { createUserBodySchema } from "@/shared/schemas/users.schema";
 import {
   formatCompactNumber,
@@ -40,6 +40,12 @@ describe("hashtag parser and regex sanitizer", () => {
         "#tidak-valid!",
       ])
     ).toEqual(["unjani", "nosql", "kampus_cimahi"]);
+
+    expect(
+      extractNormalizedHashtags(
+        "Baca https://unjani.ac.id/info#jadwal dan foo#bar (#Resmi) #Unjani"
+      )
+    ).toEqual(["resmi", "unjani"]);
 
     const manyTags = Array.from({ length: 25 }, (_, i) => `#tag${i}`).join(" ");
     expect(extractNormalizedHashtags(manyTags)).toHaveLength(20);
@@ -75,13 +81,20 @@ describe("campus locations and formatters", () => {
     expect(formatCompactNumber(950)).toBe("950");
     expect(formatCompactNumber(1500)).toBe("1,5 rb");
     expect(formatCompactNumber(12000)).toBe("12 rb");
+    expect(formatCompactNumber(999_999)).toBe("1 jt");
     expect(formatCompactNumber(1250000)).toBe("1,3 jt");
+    expect(formatCompactNumber(999_999_999)).toBe("1 M");
+    expect(formatCompactNumber(Number.NaN)).toBe("0");
+    expect(formatCompactNumber(Number.POSITIVE_INFINITY)).toBe("0");
 
     const now = new Date("2026-12-28T09:00:00.000Z");
     expect(formatRelativeTimeId("2026-12-28T08:59:30.000Z", now)).toBe("baru saja");
     expect(formatRelativeTimeId("2026-12-28T08:48:00.000Z", now)).toBe("12 mnt lalu");
     expect(formatRelativeTimeId("2026-12-28T06:00:00.000Z", now)).toBe("3 jam lalu");
     expect(formatRelativeTimeId("2026-12-26T09:00:00.000Z", now)).toBe("2 hari lalu");
+    expect(formatRelativeTimeId("2026-12-28T09:15:00.000Z", now)).toBe("dalam 15 mnt");
+    expect(formatRelativeTimeId("2026-09-28T09:00:00.000Z", now)).toBe("3 bln lalu");
+    expect(formatRelativeTimeId("2024-12-28T09:00:00.000Z", now)).toBe("2 thn lalu");
 
     expect(formatGeoCoordinates([107.52961, -6.88792])).toBe("107.5296, -6.8879");
 
@@ -117,6 +130,15 @@ describe("domain Zod schemas", () => {
         username: "user spasi",
         fullName: "Aldi",
         email: "bukan-email",
+        bio: "",
+      }).success
+    ).toBe(false);
+
+    expect(
+      createUserBodySchema.safeParse({
+        username: "aldi_if24",
+        fullName: "Aldi",
+        email: `${"a".repeat(242)}@unjani.ac.id`,
         bio: "",
       }).success
     ).toBe(false);
@@ -165,6 +187,30 @@ describe("domain Zod schemas", () => {
         content: "a".repeat(1001),
       }).success
     ).toBe(false);
+
+    expect(
+      createPostBodySchema.parse({
+        authorId: USER_A,
+        content: "Post dengan tag tambahan",
+        extraHashtags: ["#Kampus_Unjani"],
+      }).extraHashtags
+    ).toEqual(["kampus_unjani"]);
+
+    expect(
+      createPostBodySchema.safeParse({
+        authorId: USER_A,
+        content: "Tag tambahan invalid",
+        extraHashtags: ["invalid-tag!"],
+      }).success
+    ).toBe(false);
+
+    expect(
+      createPostBodySchema.safeParse({
+        authorId: USER_A,
+        content: "Tag kosong",
+        hashtags: [""],
+      }).success
+    ).toBe(false);
   });
 
   test("validates createCommentBodySchema trims and enforces 1..500 chars", () => {
@@ -203,7 +249,7 @@ describe("domain Zod schemas", () => {
     );
   });
 
-  test("defaults and normalizes purgeSpamQuerySchema and rejects invalid-only tags", () => {
+  test("defaults and normalizes purgeSpamQuerySchema and rejects invalid-only or oversized tags", () => {
     expect(purgeSpamQuerySchema.parse({})).toEqual({
       tags: ["spam", "judol"],
     });
@@ -214,6 +260,14 @@ describe("domain Zod schemas", () => {
       purgeSpamQuerySchema.safeParse({ tags: "invalid-tag!,!!!" }).success
     ).toBe(false);
     expect(purgeSpamQuerySchema.safeParse({ tags: "   " }).success).toBe(false);
+    expect(
+      purgeSpamQuerySchema.safeParse({ tags: "a".repeat(501) }).success
+    ).toBe(false);
+    expect(
+      purgeSpamQuerySchema.safeParse({
+        tags: Array.from({ length: 21 }, (_, i) => `tag${i}`).join(","),
+      }).success
+    ).toBe(false);
   });
 
   test("rejects non-http(s) URLs for avatarUrl and mediaUrls", () => {
@@ -252,9 +306,13 @@ describe("domain Zod schemas", () => {
     ).toBe(true);
   });
 
-  test("parses boolean query strings accurately including 'false'", () => {
+  test("parses boolean and hashtag query strings accurately", () => {
     expect(feedQuerySchema.parse({ fresh: "false" }).fresh).toBe(false);
+    expect(feedQuerySchema.parse({ fresh: "FALSE" }).fresh).toBe(false);
+    expect(feedQuerySchema.parse({ fresh: "" }).fresh).toBe(false);
     expect(feedQuerySchema.parse({ fresh: "true" }).fresh).toBe(true);
+    expect(feedQuerySchema.parse({ fresh: "TRUE" }).fresh).toBe(true);
+    expect(feedQuerySchema.safeParse({ fresh: "bukan-bool" }).success).toBe(false);
     expect(trendingQuerySchema.parse({ fresh: "false" }).fresh).toBe(false);
     expect(topCreatorsQuerySchema.parse({ fresh: "false" }).fresh).toBe(false);
     expect(
@@ -274,6 +332,12 @@ describe("domain Zod schemas", () => {
       mode: "authors",
       limit: 10,
     });
+    expect(listPostsQuerySchema.parse({ hashtag: "#Unjani" }).hashtag).toBe("unjani");
+    expect(listPostsQuerySchema.parse({ hashtag: "" }).hashtag).toBeUndefined();
+    expect(listPostsQuerySchema.safeParse({ hashtag: "invalid-tag!" }).success).toBe(false);
+    expect(searchPostsQuerySchema.parse({ hashtag: "#Unjani" }).hashtag).toBe("unjani");
+    expect(searchPostsQuerySchema.parse({ hashtag: "" }).hashtag).toBeUndefined();
+    expect(searchPostsQuerySchema.safeParse({ hashtag: "invalid-tag!" }).success).toBe(false);
     expect(seedLabBodySchema.parse({}).preset).toBe("standard");
     expect(benchmarkExplainBodySchema.parse({}).userId).toBeUndefined();
   });

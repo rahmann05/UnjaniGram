@@ -192,4 +192,66 @@ describe("schema validators and 12 ESR/TTL indexes", () => {
       }
     }
   });
+
+  test("rejects explicit location: null in posts validator and email > 254 chars in users validator", async () => {
+    const authorId = new ObjectId();
+    const now = new Date();
+
+    let postError: unknown;
+    try {
+      await testDb.collection(COLLECTIONS.POSTS).insertOne({
+        authorId,
+        author: buildSampleAuthor(authorId),
+        content: "Post dengan location null eksplisit",
+        mediaUrls: [],
+        hashtags: ["unjani"],
+        location: null,
+        stats: { likesCount: 0, commentsCount: 0, sharesCount: 0 },
+        recentComments: [],
+        createdAt: now,
+        updatedAt: now,
+      });
+    } catch (error) {
+      postError = error;
+    }
+
+    expect(postError).toBeInstanceOf(MongoServerError);
+    expect((postError as MongoServerError).code).toBe(121);
+
+    let userError: unknown;
+    try {
+      await testDb.collection(COLLECTIONS.USERS).insertOne({
+        username: "email_terlalu_panjang",
+        fullName: "Pengguna Uji",
+        email: `${"a".repeat(242)}@unjani.ac.id`,
+        bio: "",
+        isVerified: false,
+        stats: { followersCount: 0, followingCount: 0, postsCount: 0 },
+        createdAt: now,
+        updatedAt: now,
+      });
+    } catch (error) {
+      userError = error;
+    }
+
+    expect(userError).toBeInstanceOf(MongoServerError);
+    expect((userError as MongoServerError).code).toBe(121);
+  });
+
+  test("recreates conflicting index options/specs in place (code 85/86)", async () => {
+    const notificationsCol = testDb.collection(COLLECTIONS.NOTIFICATIONS);
+    await notificationsCol.dropIndex("notifications_created_ttl_30d");
+    await notificationsCol.createIndex(
+      { createdAt: 1 },
+      { name: "notifications_created_ttl_30d", expireAfterSeconds: 3600 }
+    );
+
+    await ensureAllIndexes(testDb);
+
+    const indexes = await notificationsCol.indexes();
+    const ttlIndex = indexes.find(
+      (idx) => idx.name === "notifications_created_ttl_30d"
+    );
+    expect(ttlIndex?.expireAfterSeconds).toBe(NOTIFICATION_TTL_SECONDS);
+  });
 });

@@ -1,9 +1,13 @@
-import { normalizeHashtag } from "@/shared/schemas/common.schema";
+import {
+  HASHTAG_ITEM_REGEX,
+  normalizeHashtag,
+} from "@/shared/schemas/common.schema";
 
-export const HASHTAG_ITEM_REGEX = /^[a-z0-9_]{1,50}$/;
+export { HASHTAG_ITEM_REGEX };
 export const MAX_HASHTAGS_PER_POST = 20;
 
-const INLINE_HASHTAG_PATTERN = /#([a-zA-Z0-9_]+)/g;
+// Require start-of-string or delimiter before '#' so URL fragments and foo#bar are ignored.
+const INLINE_HASHTAG_PATTERN = /(?:^|[\s([{,;"])#+([a-zA-Z0-9_]+)/g;
 const REGEX_META_CHARS = /[.*+?^${}()|[\]\\]/g;
 
 export function extractNormalizedHashtags(
