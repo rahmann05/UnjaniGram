@@ -138,7 +138,7 @@ export class AnalyticsRepository {
     const items = await posts
       .aggregate<WithId<PostDoc>>([
         { $match: { authorId: { $in: followingIds } } },
-        { $sort: { createdAt: -1, _id: -1 } },
+        { $sort: { createdAt: -1 } },
         { $limit: params.limit },
       ])
       .toArray();

@@ -1,9 +1,9 @@
 import type { Collection, Db, Document, OptionalUnlessRequiredId } from "mongodb";
-import { CACHE_KEYS } from "@/server/cache/cache-keys";
 import { cacheService } from "@/server/cache/cache.service";
 import { getDb } from "@/server/db/client";
 import { getCollections } from "@/server/db/collections";
 import { ensureDatabaseInitialized } from "@/server/db/init";
+import { CACHE_PREFIX } from "@/shared/constants/domain.constants";
 import type { SeedSummaryDto } from "@/shared/types/dtos";
 import {
   buildCampusSimulationDataset,
@@ -59,13 +59,9 @@ export class SeedService {
     await insertInBatches(comments, dataset.comments);
     await insertInBatches(notifications, dataset.notifications);
 
-    // Clear derived Redis cache only when seeding the primary app database.
+    // Clear all derived Redis cache variants only when seeding the primary app database.
     if (!options.db) {
-      await cacheService.del([
-        CACHE_KEYS.trending(24, 5),
-        CACHE_KEYS.topCreators(5),
-        ...dataset.users.map((u) => CACHE_KEYS.homeFeed(u._id.toHexString(), 10)),
-      ]);
+      await cacheService.delByPrefix(`${CACHE_PREFIX}:`);
     }
 
     return {
