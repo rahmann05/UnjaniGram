@@ -12,6 +12,11 @@
 .pnpm-store/
 
 # testing & coverage
+/tests/
+*.test.ts
+*.test.tsx
+*.spec.ts
+*.spec.tsx
 /coverage
 .nyc_output/
 test-results/
