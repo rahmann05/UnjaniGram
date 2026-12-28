@@ -12,6 +12,8 @@
     "test:watch": "vitest",
     "db:check": "tsx scripts/check-db.ts",
     "db:init": "tsx scripts/db-init.ts",
+    "db:seed": "tsx scripts/db-seed.ts",
+    "db:seed:stress": "tsx scripts/db-seed.ts --preset=stress",
     "redis:check": "tsx scripts/check-redis.ts"
   },
   "dependencies": {
