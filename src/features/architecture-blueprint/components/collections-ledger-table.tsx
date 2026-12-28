@@ -39,7 +39,7 @@ export function CollectionsLedgerTable() {
                     {col.summary}
                   </p>
                 </td>
-                <td className="px-4 py-3.5 font-mono text-[11px] leading-relaxed text-[var(--ink-muted)]">
+                <td className="px-4 py-3.5 font-mono text-xs leading-relaxed text-[var(--ink-muted)]">
                   {col.indexes}
                 </td>
               </tr>

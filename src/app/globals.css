@@ -11,6 +11,9 @@
   --surface-tint: #ebf2ee;
   --warn-amber: #b45309;
   --warn-bg: #fef3c7;
+  --danger-crimson: #b91c1c;
+  --danger-bg: #fef2f2;
+  --code-surface: #0b1510;
   --font-sans-stack: "Plus Jakarta Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono-stack: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
 }
@@ -30,4 +33,20 @@ body {
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-sans-stack);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-evergreen);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

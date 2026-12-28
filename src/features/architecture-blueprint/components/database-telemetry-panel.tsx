@@ -17,7 +17,7 @@ export async function DatabaseTelemetryPanel() {
           />
           Status koneksi database
         </div>
-        <code className="font-mono text-[11px] text-[var(--ink-muted)]">
+        <code className="font-mono text-xs text-[var(--ink-muted)]">
           GET /api/health
         </code>
       </div>
@@ -58,7 +58,7 @@ export async function DatabaseTelemetryPanel() {
           <dd className="max-w-[220px] text-right font-mono text-xs">
             {health.existingCollections.length > 0
               ? health.existingCollections.join(", ")
-              : "Belum dibuat (Fase 2)"}
+              : "Belum dibuat (jalankan npm run db:init)"}
           </dd>
         </div>
       </dl>
@@ -93,7 +93,7 @@ export async function DatabaseTelemetryPanel() {
           {health.redis.host && health.redis.port ? (
             <div className="flex items-center justify-between gap-4">
               <dt className="text-[var(--ink-muted)]">Endpoint</dt>
-              <dd className="truncate font-mono text-[11px] font-medium">
+              <dd className="truncate font-mono text-xs font-medium">
                 {health.redis.host}:{health.redis.port}
               </dd>
             </div>
@@ -107,7 +107,7 @@ export async function DatabaseTelemetryPanel() {
             </div>
           ) : null}
         </dl>
-        <p className="mt-2 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+        <p className="mt-2 text-xs leading-relaxed text-[var(--ink-muted)]">
           Berfungsi sebagai Cache-Aside sementara dan dapat dimatikan kapan saja
           lewat <code className="font-mono">REDIS_ENABLED=false</code> tanpa
           mengubah query MongoDB.
@@ -146,7 +146,7 @@ export function DatabaseTelemetrySkeleton() {
           />
           Status koneksi database
         </div>
-        <code className="font-mono text-[11px] text-[var(--ink-muted)]">
+        <code className="font-mono text-xs text-[var(--ink-muted)]">
           GET /api/health
         </code>
       </div>

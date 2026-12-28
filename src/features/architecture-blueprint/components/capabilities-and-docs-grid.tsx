@@ -23,7 +23,7 @@ export function CapabilitiesAndDocsGrid() {
                 >
                   <div className="shrink-0">
                     <span className="text-xs font-semibold">{item.layer}</span>{" "}
-                    <code className="font-mono text-[11px] text-[var(--brand-evergreen)]">
+                    <code className="font-mono text-xs text-[var(--brand-evergreen)]">
                       {item.path}
                     </code>
                   </div>
@@ -38,7 +38,7 @@ export function CapabilitiesAndDocsGrid() {
 
         <div className="space-y-4">
           <h2 className="text-xl font-semibold tracking-tight">
-            Cakupan rekayasa inti (Fase 2)
+            Cakupan rekayasa inti
           </h2>
           <SurfaceCard>
             <ul className="divide-y divide-[var(--border-hairline)]">
@@ -98,6 +98,10 @@ export function CapabilitiesAndDocsGrid() {
           <pre className="overflow-x-auto font-mono text-xs leading-6">
             <code>{`npm run db:check             # Cek koneksi & status RS
 .\\scripts\\start-local-rs.ps1 # Aktifkan Replica Set rs0 (27018)
+npm run db:init              # Skema + 12 index
+npm run db:seed              # Data simulasi
+npm run db:benchmark         # COLLSCAN vs IXSCAN
+.\\scripts\\start-local-redis.ps1 # Redis lokal (opsional)
 npm run dev                  # Jalankan Next.js app
 npm run lint                 # Audit gaya & boundary arsitektur
 npm run build                # Production build check`}</code>

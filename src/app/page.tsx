@@ -24,7 +24,7 @@ export default function HomePage() {
         }
       />
 
-      <main className="mx-auto max-w-6xl space-y-10 px-6 py-10">
+      <main id="main-content" className="mx-auto max-w-6xl space-y-10 px-6 py-10">
         <section className="grid gap-8 lg:grid-cols-[1.25fr_0.95fr] lg:items-start">
           <div className="space-y-4">
             <h1 className="max-w-2xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
@@ -43,7 +43,7 @@ export default function HomePage() {
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-medium text-[var(--ink-muted)]">
               <span className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1">
-                Fase saat ini: Setup &amp; Spesifikasi V1
+                Status: backend selesai · UI sosial menyusul (Tahap 5)
               </span>
               <span className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1">
                 Target data: 20+ users, 50+ posts, 150+ comments
