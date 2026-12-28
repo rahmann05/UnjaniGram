@@ -16,6 +16,7 @@ export async function getMongoClient(): Promise<MongoClient> {
     minPoolSize: 1,
     serverSelectionTimeoutMS: 5000,
     connectTimeoutMS: 5000,
+    ignoreUndefined: true,
   });
 
   const promise = client.connect().catch((error) => {
