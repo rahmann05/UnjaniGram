@@ -32,22 +32,15 @@ export interface AnalyticsReadResult<T> {
 export class AnalyticsService {
   constructor(private readonly targetDb?: Db) {}
 
-  async getTrendingHashtags(
-    hours = 24,
-    limit = 5,
-    options: { bypassCache?: boolean } = {}
-  ): Promise<AnalyticsReadResult<TrendingHashtagDto[]>> {
+  private async readCached<T>(
+    key: string,
+    ttlSeconds: number,
+    fetcher: () => Promise<T>,
+    bypassCache?: boolean
+  ): Promise<AnalyticsReadResult<T>> {
     const startedAt = performance.now();
-    const fetcher = async () => {
-      const since = new Date(Date.now() - hours * 60 * 60 * 1000);
-      const rows = await analyticsRepository.aggregateTrendingHashtags(
-        { since, limit },
-        { db: this.targetDb }
-      );
-      return rows.map(toTrendingHashtagDto);
-    };
 
-    if (this.targetDb || options.bypassCache) {
+    if (this.targetDb) {
       return {
         data: await fetcher(),
         cacheHit: false,
@@ -55,16 +48,42 @@ export class AnalyticsService {
       };
     }
 
-    const result = await cacheService.remember(
-      CACHE_KEYS.trending(hours, limit),
-      CACHE_TTL_SECONDS.TRENDING_HASHTAGS,
-      fetcher
-    );
+    if (bypassCache) {
+      const fresh = await fetcher();
+      await cacheService.setJson(key, fresh, ttlSeconds);
+      return {
+        data: fresh,
+        cacheHit: false,
+        executionMs: Math.round(performance.now() - startedAt),
+      };
+    }
+
+    const result = await cacheService.remember(key, ttlSeconds, fetcher);
     return {
       data: result.data,
       cacheHit: result.cacheHit,
       executionMs: Math.round(performance.now() - startedAt),
     };
+  }
+
+  async getTrendingHashtags(
+    hours = 24,
+    limit = 5,
+    options: { bypassCache?: boolean } = {}
+  ): Promise<AnalyticsReadResult<TrendingHashtagDto[]>> {
+    return this.readCached(
+      CACHE_KEYS.trending(hours, limit),
+      CACHE_TTL_SECONDS.TRENDING_HASHTAGS,
+      async () => {
+        const since = new Date(Date.now() - hours * 60 * 60 * 1000);
+        const rows = await analyticsRepository.aggregateTrendingHashtags(
+          { since, limit },
+          { db: this.targetDb }
+        );
+        return rows.map(toTrendingHashtagDto);
+      },
+      options.bypassCache
+    );
   }
 
   async getHomeFeed(
@@ -75,70 +94,39 @@ export class AnalyticsService {
     AnalyticsReadResult<{ items: PostDto[]; followingCount: number }>
   > {
     const followerId = parseObjectId(userId);
-    const startedAt = performance.now();
-
-    const fetcher = async () => {
-      const result = await analyticsRepository.aggregateHomeFeed(
-        { followerId, limit },
-        { db: this.targetDb }
-      );
-      return {
-        items: result.items.map(toPostDto),
-        followingCount: result.followingCount,
-      };
-    };
-
-    if (this.targetDb || options.bypassCache) {
-      return {
-        data: await fetcher(),
-        cacheHit: false,
-        executionMs: Math.round(performance.now() - startedAt),
-      };
-    }
-
-    const result = await cacheService.remember(
+    return this.readCached(
       CACHE_KEYS.homeFeed(followerId.toHexString(), limit),
       CACHE_TTL_SECONDS.HOME_FEED,
-      fetcher
+      async () => {
+        const result = await analyticsRepository.aggregateHomeFeed(
+          { followerId, limit },
+          { db: this.targetDb }
+        );
+        return {
+          items: result.items.map(toPostDto),
+          followingCount: result.followingCount,
+        };
+      },
+      options.bypassCache
     );
-    return {
-      data: result.data,
-      cacheHit: result.cacheHit,
-      executionMs: Math.round(performance.now() - startedAt),
-    };
   }
 
   async getTopCreators(
     limit = 5,
     options: { bypassCache?: boolean } = {}
   ): Promise<AnalyticsReadResult<CreatorLeaderboardDto[]>> {
-    const startedAt = performance.now();
-    const fetcher = async () => {
-      const rows = await analyticsRepository.aggregateTopCreators(
-        { limit },
-        { db: this.targetDb }
-      );
-      return rows.map(toCreatorLeaderboardDto);
-    };
-
-    if (this.targetDb || options.bypassCache) {
-      return {
-        data: await fetcher(),
-        cacheHit: false,
-        executionMs: Math.round(performance.now() - startedAt),
-      };
-    }
-
-    const result = await cacheService.remember(
+    return this.readCached(
       CACHE_KEYS.topCreators(limit),
       CACHE_TTL_SECONDS.TOP_CREATORS,
-      fetcher
+      async () => {
+        const rows = await analyticsRepository.aggregateTopCreators(
+          { limit },
+          { db: this.targetDb }
+        );
+        return rows.map(toCreatorLeaderboardDto);
+      },
+      options.bypassCache
     );
-    return {
-      data: result.data,
-      cacheHit: result.cacheHit,
-      executionMs: Math.round(performance.now() - startedAt),
-    };
   }
 
   async searchMostPopular(
