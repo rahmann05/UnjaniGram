@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  httpUrlSchema,
   normalizeHashtag,
   objectIdStringSchema,
   paginationQuerySchema,
@@ -31,7 +32,7 @@ export const createPostBodySchema = z.object({
     .trim()
     .min(1, "Konten unggahan tidak boleh kosong")
     .max(1000, "Konten unggahan maksimal 1000 karakter"),
-  mediaUrls: z.array(z.string().trim().url()).max(4).default([]),
+  mediaUrls: z.array(httpUrlSchema).max(4).default([]),
   extraHashtags: z.array(z.string().trim()).max(20).optional(),
   hashtags: z.array(z.string().trim()).max(20).optional(),
   location: postLocationInputSchema.optional(),

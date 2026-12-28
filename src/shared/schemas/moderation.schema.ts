@@ -7,8 +7,8 @@ export const purgeSpamQuerySchema = z.object({
   tags: z
     .union([z.string(), z.array(z.string())])
     .optional()
-    .transform((value) => {
-      if (!value) {
+    .transform((value, ctx) => {
+      if (value === undefined) {
         return [...BANNED_HASHTAGS];
       }
 
@@ -21,7 +21,16 @@ export const purgeSpamQuerySchema = z.object({
         )
       );
 
-      return normalized.length > 0 ? normalized : [...BANNED_HASHTAGS];
+      if (normalized.length === 0) {
+        ctx.addIssue({
+          code: "custom",
+          message:
+            "Parameter tags tidak mengandung tagar valid (huruf kecil, angka, atau underscore).",
+        });
+        return z.NEVER;
+      }
+
+      return normalized;
     }),
 });
 

@@ -203,13 +203,53 @@ describe("domain Zod schemas", () => {
     );
   });
 
-  test("defaults and normalizes purgeSpamQuerySchema", () => {
+  test("defaults and normalizes purgeSpamQuerySchema and rejects invalid-only tags", () => {
     expect(purgeSpamQuerySchema.parse({})).toEqual({
       tags: ["spam", "judol"],
     });
     expect(purgeSpamQuerySchema.parse({ tags: "Spam,#JUDOL,promo" })).toEqual({
       tags: ["spam", "judol", "promo"],
     });
+    expect(
+      purgeSpamQuerySchema.safeParse({ tags: "invalid-tag!,!!!" }).success
+    ).toBe(false);
+    expect(purgeSpamQuerySchema.safeParse({ tags: "   " }).success).toBe(false);
+  });
+
+  test("rejects non-http(s) URLs for avatarUrl and mediaUrls", () => {
+    expect(
+      createUserBodySchema.safeParse({
+        username: "aldi_if24",
+        fullName: "Aldi Firmansyah",
+        email: "aldi.if24@unjani.ac.id",
+        avatarUrl: "javascript:alert(1)",
+      }).success
+    ).toBe(false);
+
+    expect(
+      createUserBodySchema.safeParse({
+        username: "aldi_if24",
+        fullName: "Aldi Firmansyah",
+        email: "aldi.if24@unjani.ac.id",
+        avatarUrl: "https://example.com/avatar.png",
+      }).success
+    ).toBe(true);
+
+    expect(
+      createPostBodySchema.safeParse({
+        authorId: USER_A,
+        content: "Media berbahaya",
+        mediaUrls: ["data:text/html,<script>alert(1)</script>"],
+      }).success
+    ).toBe(false);
+
+    expect(
+      createPostBodySchema.safeParse({
+        authorId: USER_A,
+        content: "Media aman",
+        mediaUrls: ["https://picsum.photos/seed/unjani/800/500"],
+      }).success
+    ).toBe(true);
   });
 
   test("parses boolean query strings accurately including 'false'", () => {

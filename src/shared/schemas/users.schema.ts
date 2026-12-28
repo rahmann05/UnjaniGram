@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { objectIdStringSchema, paginationQuerySchema } from "./common.schema";
+import {
+  httpUrlSchema,
+  objectIdStringSchema,
+  paginationQuerySchema,
+} from "./common.schema";
 
 export const usernameSchema = z
   .string()
@@ -19,7 +23,7 @@ export const createUserBodySchema = z.object({
     .toLowerCase()
     .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, "Format email tidak valid"),
   bio: z.string().trim().max(240).default(""),
-  avatarUrl: z.string().trim().url().optional(),
+  avatarUrl: httpUrlSchema.optional(),
   faculty: z.string().trim().max(80).optional(),
   isVerified: z.boolean().default(false),
 });
