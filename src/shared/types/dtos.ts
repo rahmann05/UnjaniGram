@@ -135,6 +135,11 @@ export interface PopularPostDto extends PostDto {
   totalEngagement: number;
 }
 
+export interface PostDetailDto {
+  post: PostDto;
+  comments: CommentDto[];
+}
+
 export interface ExplainStatsSummaryDto {
   stage: string;
   indexName: string | null;
