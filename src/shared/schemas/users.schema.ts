@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   httpUrlSchema,
   objectIdStringSchema,
+  optionalObjectIdQuerySchema,
   paginationQuerySchema,
 } from "./common.schema";
 
@@ -34,7 +35,7 @@ export type CreateUserBody = z.infer<typeof createUserBodySchema>;
 export const listUsersQuerySchema = paginationQuerySchema.extend({
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
   search: z.string().trim().max(100).optional(),
-  viewerId: objectIdStringSchema.optional(),
+  viewerId: optionalObjectIdQuerySchema,
 });
 
 export type ListUsersQuery = z.infer<typeof listUsersQuerySchema>;

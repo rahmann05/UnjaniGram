@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   booleanQueryParamSchema,
   objectIdStringSchema,
+  optionalObjectIdQuerySchema,
   paginationQuerySchema,
 } from "./common.schema";
 
@@ -14,7 +15,7 @@ export const notificationTypeSchema = z.enum([
 ]);
 
 export const listNotificationsQuerySchema = paginationQuerySchema.extend({
-  recipientId: objectIdStringSchema.optional(),
+  recipientId: optionalObjectIdQuerySchema,
   unreadOnly: booleanQueryParamSchema,
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });

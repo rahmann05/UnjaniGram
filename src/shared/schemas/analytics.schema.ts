@@ -1,8 +1,8 @@
 import { z } from "zod";
 import {
   booleanQueryParamSchema,
-  objectIdStringSchema,
   optionalHashtagQuerySchema,
+  optionalObjectIdQuerySchema,
 } from "./common.schema";
 
 export const trendingQuerySchema = z.object({
@@ -14,7 +14,7 @@ export const trendingQuerySchema = z.object({
 export type TrendingQuery = z.infer<typeof trendingQuerySchema>;
 
 export const feedQuerySchema = z.object({
-  userId: objectIdStringSchema.optional(),
+  userId: optionalObjectIdQuerySchema,
   limit: z.coerce.number().int().min(1).max(50).default(10),
   fresh: booleanQueryParamSchema,
 });
@@ -44,7 +44,7 @@ export const seedLabBodySchema = z.object({
 export type SeedLabBody = z.infer<typeof seedLabBodySchema>;
 
 export const benchmarkExplainBodySchema = z.object({
-  userId: objectIdStringSchema.optional(),
+  userId: optionalObjectIdQuerySchema,
 });
 
 export type BenchmarkExplainBody = z.infer<typeof benchmarkExplainBodySchema>;

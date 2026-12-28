@@ -28,6 +28,14 @@ export function createRouteHandler<TContext = unknown>(
         });
       }
 
+      if (error instanceof SyntaxError) {
+        return apiError(
+          "INVALID_JSON",
+          "Format JSON pada body request tidak valid.",
+          400
+        );
+      }
+
       if (error instanceof TransactionNotSupportedError) {
         return apiError("TRANSACTIONS_NOT_SUPPORTED", error.message, 503);
       }

@@ -4,6 +4,7 @@ import {
   httpUrlSchema,
   objectIdStringSchema,
   optionalHashtagQuerySchema,
+  optionalObjectIdQuerySchema,
   paginationQuerySchema,
 } from "./common.schema";
 
@@ -43,7 +44,7 @@ export type CreatePostBody = z.infer<typeof createPostBodySchema>;
 
 export const listPostsQuerySchema = paginationQuerySchema.extend({
   hashtag: optionalHashtagQuerySchema,
-  authorId: objectIdStringSchema.optional(),
+  authorId: optionalObjectIdQuerySchema,
 });
 
 export type ListPostsQuery = z.infer<typeof listPostsQuerySchema>;

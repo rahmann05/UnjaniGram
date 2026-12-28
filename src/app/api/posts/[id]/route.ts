@@ -12,7 +12,11 @@ const handleGet = createRouteHandler<ParamsContext>(
     const { id } = await context.params;
     const [post, commentsResult] = await Promise.all([
       postsService.getPostById(id),
-      commentsService.listCommentsByPost(id, { page: 1, pageSize: 20 }),
+      commentsService.listCommentsByPost(
+        id,
+        { page: 1, pageSize: 20 },
+        { skipPostCheck: true }
+      ),
     ]);
     return apiOk({ post, comments: commentsResult.items }, 200, {
       ...commentsResult.meta,

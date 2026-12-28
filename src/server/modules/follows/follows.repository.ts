@@ -50,6 +50,26 @@ export class FollowsRepository {
     );
     return Boolean(existing);
   }
+
+  async findFollowedTargetIds(
+    followerId: ObjectId,
+    targetIds: ObjectId[],
+    options: FollowQueryOptions = {}
+  ): Promise<Set<string>> {
+    const result = new Set<string>();
+    if (targetIds.length === 0) return result;
+    const { follows } = getCollections(await this.resolveDb(options.db));
+    const relations = await follows
+      .find(
+        { followerId, followingId: { $in: targetIds } },
+        { projection: { _id: 0, followingId: 1 }, session: options.session }
+      )
+      .toArray();
+    for (const rel of relations) {
+      result.add(rel.followingId.toHexString());
+    }
+    return result;
+  }
 }
 
 export const followsRepository = new FollowsRepository();

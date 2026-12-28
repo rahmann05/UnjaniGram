@@ -47,3 +47,11 @@ export const purgeSpamQuerySchema = z.object({
 });
 
 export type PurgeSpamQuery = z.infer<typeof purgeSpamQuerySchema>;
+
+export function extractTagsFromSearchParams(
+  searchParams: URLSearchParams
+): string[] | undefined {
+  const values = searchParams.getAll("tags").filter((v) => v !== "");
+  if (values.length === 0) return undefined;
+  return values;
+}

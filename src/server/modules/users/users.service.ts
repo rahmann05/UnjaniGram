@@ -1,8 +1,6 @@
 import { MongoServerError, type Db } from "mongodb";
 import { isObjectIdHex, parseObjectId } from "@/server/db/object-id";
 import { ConflictError, NotFoundError } from "@/server/http/errors";
-import { getCollections } from "@/server/db/collections";
-import { getDb } from "@/server/db/client";
 import {
   createUserBodySchema,
   type CreateUserBody,
@@ -14,6 +12,7 @@ import type {
   UserProfileDetailDto,
   UserWithFollowStateDto,
 } from "@/shared/types/dtos";
+import { followsRepository } from "../follows/follows.repository";
 import { toPostDto, toUserDto } from "./users.mapper";
 import { usersRepository, type UsersRepository } from "./users.repository";
 
@@ -31,22 +30,14 @@ export class UsersService {
       { db: this.targetDb }
     );
 
-    const followedSet = new Set<string>();
-    if (query.viewerId && items.length > 0) {
-      const viewerOid = parseObjectId(query.viewerId);
-      const db = this.targetDb ?? (await getDb());
-      const { follows } = getCollections(db);
-      const targetIds = items.map((item) => item._id);
-      const relations = await follows
-        .find(
-          { followerId: viewerOid, followingId: { $in: targetIds } },
-          { projection: { _id: 0, followingId: 1 } }
-        )
-        .toArray();
-      for (const rel of relations) {
-        followedSet.add(rel.followingId.toHexString());
-      }
-    }
+    const followedSet =
+      query.viewerId && items.length > 0
+        ? await followsRepository.findFollowedTargetIds(
+            parseObjectId(query.viewerId),
+            items.map((item) => item._id),
+            { db: this.targetDb }
+          )
+        : new Set<string>();
 
     return {
       items: items.map((user) => ({
@@ -88,13 +79,11 @@ export class UsersService {
     if (viewerId) {
       const viewerOid = parseObjectId(viewerId);
       if (!viewerOid.equals(user._id)) {
-        const db = this.targetDb ?? (await getDb());
-        const { follows } = getCollections(db);
-        const rel = await follows.findOne(
-          { followerId: viewerOid, followingId: user._id },
-          { projection: { _id: 1 } }
+        isFollowedByViewer = await followsRepository.existsPair(
+          viewerOid,
+          user._id,
+          { db: this.targetDb }
         );
-        isFollowedByViewer = Boolean(rel);
       }
     }
 
@@ -153,9 +142,20 @@ export class UsersService {
       return { activeUser: null, personas: [] };
     }
 
-    const matched = preferredUserId
+    let matched = preferredUserId
       ? personas.find((person) => person.id === preferredUserId)
       : undefined;
+
+    if (!matched && preferredUserId && isObjectIdHex(preferredUserId)) {
+      const extraDoc = await this.repository.findById(
+        parseObjectId(preferredUserId),
+        { db: this.targetDb }
+      );
+      if (extraDoc) {
+        matched = toUserDto(extraDoc);
+        personas.unshift(matched);
+      }
+    }
 
     return {
       activeUser: matched ?? personas[0] ?? null,

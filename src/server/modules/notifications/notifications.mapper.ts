@@ -12,7 +12,7 @@ export function toNotificationDto(
     actorId: doc.actorId.toHexString(),
     actor: toAuthorSnapshotDto(doc.actor),
     type: doc.type,
-    entityId: doc.entityId?.toHexString(),
+    entityId: doc.entityId ? doc.entityId.toHexString() : undefined,
     message: doc.message,
     isRead: doc.isRead,
     createdAt: doc.createdAt.toISOString(),

@@ -112,12 +112,17 @@ export class CommentsService {
 
   async listCommentsByPost(
     postIdHex: string,
-    query: { page?: number; pageSize?: number } = {}
+    query: { page?: number; pageSize?: number } = {},
+    options: { skipPostCheck?: boolean } = {}
   ): Promise<{ items: CommentDto[]; meta: PaginationMeta }> {
     const postId = parseObjectId(postIdHex);
-    const exists = await postsRepository.findById(postId, { db: this.targetDb });
-    if (!exists) {
-      throw new NotFoundError("POST_NOT_FOUND", "Unggahan tidak ditemukan.");
+    if (!options.skipPostCheck) {
+      const exists = await postsRepository.findById(postId, {
+        db: this.targetDb,
+      });
+      if (!exists) {
+        throw new NotFoundError("POST_NOT_FOUND", "Unggahan tidak ditemukan.");
+      }
     }
 
     const page = query.page ?? 1;

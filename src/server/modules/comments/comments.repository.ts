@@ -33,7 +33,7 @@ export class CommentsRepository {
     const [items, totalItems] = await Promise.all([
       comments
         .find(filter)
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
         .limit(params.pageSize)
         .toArray(),

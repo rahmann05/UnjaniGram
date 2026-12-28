@@ -19,8 +19,8 @@ export function toUserDto(doc: WithId<UserDoc>): UserDto {
     fullName: doc.fullName,
     email: doc.email,
     bio: doc.bio,
-    avatarUrl: doc.avatarUrl,
-    faculty: doc.faculty,
+    avatarUrl: doc.avatarUrl ?? undefined,
+    faculty: doc.faculty ?? undefined,
     isVerified: doc.isVerified,
     stats: {
       followersCount: doc.stats.followersCount,
@@ -37,7 +37,7 @@ export function toAuthorSnapshot(user: WithId<UserDoc>): AuthorSnapshot {
     userId: user._id as ObjectId,
     username: user.username,
     fullName: user.fullName,
-    avatarUrl: user.avatarUrl,
+    avatarUrl: user.avatarUrl ?? undefined,
     isVerified: user.isVerified,
   };
 }
@@ -47,7 +47,7 @@ export function toAuthorSnapshotDto(snapshot: AuthorSnapshot): AuthorSnapshotDto
     userId: snapshot.userId.toHexString(),
     username: snapshot.username,
     fullName: snapshot.fullName,
-    avatarUrl: snapshot.avatarUrl,
+    avatarUrl: snapshot.avatarUrl ?? undefined,
     isVerified: snapshot.isVerified,
   };
 }

@@ -4,6 +4,22 @@ export const objectIdStringSchema = z
   .string()
   .regex(/^[a-fA-F0-9]{24}$/, "Format ObjectId tidak valid (harus 24 karakter hex)");
 
+export const optionalObjectIdQuerySchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value, ctx) => {
+    if (!value) return undefined;
+    if (!/^[a-fA-F0-9]{24}$/.test(value)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Format ObjectId tidak valid (harus 24 karakter hex)",
+      });
+      return z.NEVER;
+    }
+    return value;
+  });
+
 export const httpUrlSchema = z
   .string()
   .trim()
