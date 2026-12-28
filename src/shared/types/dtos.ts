@@ -107,13 +107,21 @@ export interface TrendingHashtagDto {
   hashtag: string;
   count: number;
   totalLikes: number;
+  totalComments?: number;
+  latestUsedAt?: string;
 }
 
 export interface CreatorLeaderboardDto {
   authorId: string;
   creator: Pick<
     UserDto,
-    "id" | "username" | "fullName" | "avatarUrl" | "isVerified" | "stats"
+    | "id"
+    | "username"
+    | "fullName"
+    | "avatarUrl"
+    | "faculty"
+    | "isVerified"
+    | "stats"
   >;
   totalPosts: number;
   totalLikes: number;
@@ -165,4 +173,111 @@ export interface DatabaseHealthDto {
   latencyMs: number;
   error?: string;
   redis: RedisHealthDto;
+}
+
+export interface UserWithFollowStateDto extends UserDto {
+  isFollowedByViewer: boolean;
+}
+
+export interface UserProfileDetailDto {
+  user: UserDto;
+  isFollowedByViewer: boolean;
+  recentPosts: PostDto[];
+}
+
+export interface FollowStatsSnapshotDto {
+  followerFollowingCount: number;
+  targetFollowersCount: number;
+}
+
+export interface FollowActionResultDto {
+  committed: boolean;
+  rolledBack: boolean;
+  follow?: FollowDto;
+  beforeStats: FollowStatsSnapshotDto;
+  afterStats: FollowStatsSnapshotDto;
+  followExistsInDb: boolean;
+  notificationsCountBefore?: number;
+  notificationsCountAfter?: number;
+}
+
+export interface UnfollowActionResultDto {
+  unfollowed: boolean;
+  beforeStats: FollowStatsSnapshotDto;
+  afterStats: FollowStatsSnapshotDto;
+}
+
+export interface CommentCreatedResultDto {
+  comment: CommentDto;
+  postId: string;
+  commentsCount: number;
+  recentComments: EmbeddedCommentDto[];
+}
+
+export interface SpamSamplePostDto {
+  id: string;
+  authorUsername: string;
+  content: string;
+  hashtags: string[];
+  createdAt: string;
+}
+
+export interface SpamPreviewReportDto {
+  targetTags: string[];
+  matchedPostsCount: number;
+  linkedCommentsCount: number;
+  affectedAuthorsCount: number;
+  samplePosts: SpamSamplePostDto[];
+}
+
+export interface SpamPurgeReportDto {
+  targetTags: string[];
+  deletedPostsCount: number;
+  deletedCommentsCount: number;
+  updatedAuthorsCount: number;
+  remainingOrphanComments: number;
+  executedAt: string;
+}
+
+export interface TopPostVolumeAuthorDto {
+  authorId: string;
+  username: string;
+  fullName: string;
+  avatarUrl?: string;
+  faculty?: string;
+  isVerified: boolean;
+  postsCount: number;
+  totalInteractions: number;
+  latestPostAt: string;
+}
+
+export interface SeedSummaryDto {
+  preset: "standard" | "stress";
+  seedKey: number;
+  counts: {
+    users: number;
+    posts: number;
+    comments: number;
+    follows: number;
+    notifications: number;
+  };
+  spamPostsCount: number;
+  postsLast24hCount: number;
+  durationMs: number;
+  seededAt: string;
+}
+
+export interface CollectionIndexMetadataDto {
+  name: string;
+  key: Record<string, number | string>;
+  unique?: boolean;
+  sparse?: boolean;
+  expireAfterSeconds?: number;
+}
+
+export interface CollectionInspectorDto {
+  name: string;
+  documentCount: number;
+  hasStrictValidator: boolean;
+  indexes: CollectionIndexMetadataDto[];
 }

@@ -11,6 +11,14 @@ export const paginationQuerySchema = z.object({
 
 export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
 
+export const booleanQueryParamSchema = z
+  .union([z.boolean(), z.enum(["true", "false", "1", "0"])])
+  .optional()
+  .transform((value) => {
+    if (value === true || value === "true" || value === "1") return true;
+    return false;
+  });
+
 export function normalizeHashtag(tag: string): string {
   return tag.trim().replace(/^#+/, "").toLowerCase();
 }
