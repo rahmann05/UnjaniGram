@@ -1,19 +1,30 @@
-import { createClient } from "redis";
-import { getServerEnv, isRedisConfigured } from "@/server/config/env";
+import { createClient, type RedisClientOptions } from "redis";
+import { getServerEnv, isRedisConfigured, type ServerEnv } from "@/server/config/env";
+
+export function buildRedisClientOptions(
+  env: ServerEnv = getServerEnv()
+): RedisClientOptions {
+  const socketOptions = {
+    host: env.REDIS_HOST,
+    port: env.REDIS_PORT,
+    connectTimeout: 5000,
+    reconnectStrategy: (retries: number) =>
+      retries > 2 ? false : Math.min(retries * 200, 1000),
+  };
+
+  if (env.REDIS_PASSWORD) {
+    return {
+      username: env.REDIS_USERNAME,
+      password: env.REDIS_PASSWORD,
+      socket: socketOptions,
+    };
+  }
+
+  return { socket: socketOptions };
+}
 
 function buildRedisClient() {
-  const env = getServerEnv();
-  return createClient({
-    username: env.REDIS_USERNAME,
-    password: env.REDIS_PASSWORD,
-    socket: {
-      host: env.REDIS_HOST,
-      port: env.REDIS_PORT,
-      connectTimeout: 5000,
-      reconnectStrategy: (retries) =>
-        retries > 2 ? false : Math.min(retries * 200, 1000),
-    },
-  });
+  return createClient(buildRedisClientOptions());
 }
 
 export type RedisAppClient = ReturnType<typeof buildRedisClient>;

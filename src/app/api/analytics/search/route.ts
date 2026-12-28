@@ -14,6 +14,7 @@ const handleGet = createRouteHandler(async (request: NextRequest) => {
   return apiOk(result.data, 200, {
     mode: result.mode,
     query: result.query,
+    hashtag: result.hashtag,
     executionMs: result.executionMs,
   });
 });

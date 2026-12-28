@@ -147,6 +147,7 @@ export class AnalyticsService {
     data: PopularPostDto[] | TopPostVolumeAuthorDto[];
     mode: "posts" | "authors";
     query: string;
+    hashtag: string | null;
     executionMs: number;
   }> {
     const startedAt = performance.now();
@@ -161,6 +162,7 @@ export class AnalyticsService {
         data: rows.map(toTopVolumeAuthorDto),
         mode: "authors",
         query: parsed.q ?? "",
+        hashtag: parsed.hashtag ?? null,
         executionMs: Math.round(performance.now() - startedAt),
       };
     }
@@ -173,6 +175,7 @@ export class AnalyticsService {
       data: rows.map(toPopularPostDto),
       mode: "posts",
       query: parsed.q ?? "",
+      hashtag: parsed.hashtag ?? null,
       executionMs: Math.round(performance.now() - startedAt),
     };
   }

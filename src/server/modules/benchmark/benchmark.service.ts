@@ -1,6 +1,7 @@
 import type { Db } from "mongodb";
 import { getDb } from "@/server/db/client";
 import { dropBenchmarkIndexes, ensureAllIndexes } from "@/server/db/indexes";
+import { withDbMaintenanceLock } from "@/server/db/maintenance-lock";
 import { parseObjectId } from "@/server/db/object-id";
 import type {
   CollectionInspectorDto,
@@ -11,24 +12,16 @@ import { benchmarkRepository } from "./benchmark.repository";
 
 /**
  * Pure MongoDB benchmark engine (bypasses Redis completely).
- * Serializes concurrent benchmark runs so dropIndexes() never races with another request.
+ * Shares the process-wide maintenance lock with SeedService so index/data resets never race.
  */
 export class BenchmarkService {
-  private runQueue: Promise<unknown> = Promise.resolve();
-
   constructor(private readonly targetDb?: Db) {}
-
-  private enqueue<T>(task: () => Promise<T>): Promise<T> {
-    const next = this.runQueue.then(task, task);
-    this.runQueue = next.catch(() => undefined);
-    return next;
-  }
 
   async runHomeFeedExplainBenchmark(
     userId?: string,
     dbOverride?: Db
   ): Promise<ExplainComparisonReportDto> {
-    return this.enqueue(async () => {
+    return withDbMaintenanceLock(async () => {
       const db = dbOverride ?? this.targetDb ?? (await getDb());
       const preferredOid = userId ? parseObjectId(userId) : undefined;
       const { followerId, followingIds } =
@@ -84,8 +77,10 @@ export class BenchmarkService {
   async inspectCollectionsAndIndexes(
     dbOverride?: Db
   ): Promise<CollectionInspectorDto[]> {
-    const db = dbOverride ?? this.targetDb ?? (await getDb());
-    return benchmarkRepository.inspectCollections(db);
+    return withDbMaintenanceLock(async () => {
+      const db = dbOverride ?? this.targetDb ?? (await getDb());
+      return benchmarkRepository.inspectCollections(db);
+    });
   }
 }
 

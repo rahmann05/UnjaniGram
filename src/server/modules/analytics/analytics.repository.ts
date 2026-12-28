@@ -6,7 +6,10 @@ import {
   BANNED_HASHTAGS,
   ENGAGEMENT_WEIGHTS,
 } from "@/shared/constants/domain.constants";
-import { normalizeHashtag } from "@/shared/schemas/common.schema";
+import {
+  HASHTAG_ITEM_REGEX,
+  normalizeHashtag,
+} from "@/shared/schemas/common.schema";
 import { escapeMongoRegex } from "@/shared/utils/hashtags";
 
 export interface RawTrendingRow {
@@ -57,7 +60,7 @@ function buildSearchMatchStage(q?: string, hashtag?: string): Document | null {
       { content: { $regex: escaped, $options: "i" } },
       { "location.placeName": { $regex: escaped, $options: "i" } },
     ];
-    if (normalizedTag) {
+    if (HASHTAG_ITEM_REGEX.test(normalizedTag)) {
       orBranches.push({ hashtags: normalizedTag });
     }
     conditions.push({ $or: orBranches });
@@ -284,6 +287,17 @@ export class AnalyticsRepository {
           from: "users",
           localField: "_id",
           foreignField: "_id",
+          pipeline: [
+            {
+              $project: {
+                username: 1,
+                fullName: 1,
+                avatarUrl: 1,
+                faculty: 1,
+                isVerified: 1,
+              },
+            },
+          ],
           as: "author",
         },
       },
