@@ -14,6 +14,7 @@
     "db:init": "tsx scripts/db-init.ts",
     "db:seed": "tsx scripts/db-seed.ts",
     "db:seed:stress": "tsx scripts/db-seed.ts --preset=stress",
+    "db:benchmark": "tsx scripts/db-benchmark.ts",
     "redis:check": "tsx scripts/check-redis.ts"
   },
   "dependencies": {

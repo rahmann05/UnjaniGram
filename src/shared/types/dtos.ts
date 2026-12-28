@@ -147,6 +147,7 @@ export interface ExplainStatsSummaryDto {
   totalDocsExamined: number;
   totalKeysExamined: number;
   nReturned: number;
+  winningPlan?: Record<string, unknown>;
 }
 
 export interface ExplainComparisonReportDto {
