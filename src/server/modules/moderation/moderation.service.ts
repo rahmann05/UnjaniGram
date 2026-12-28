@@ -1,7 +1,7 @@
 import type { Db } from "mongodb";
-import { CACHE_KEYS } from "@/server/cache/cache-keys";
 import { cacheService } from "@/server/cache/cache.service";
 import { withMongoTransaction } from "@/server/db/transaction";
+import { CACHE_PREFIX } from "@/shared/constants/domain.constants";
 import { purgeSpamQuerySchema } from "@/shared/schemas/moderation.schema";
 import type {
   SpamPreviewReportDto,
@@ -110,10 +110,7 @@ export class ModerationService {
     }, this.targetDb);
 
     if (!this.targetDb && report.deletedPostsCount > 0) {
-      await cacheService.del([
-        CACHE_KEYS.trending(24, 5),
-        CACHE_KEYS.topCreators(5),
-      ]);
+      await cacheService.delByPrefix(`${CACHE_PREFIX}:`);
     }
 
     return report;

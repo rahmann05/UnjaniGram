@@ -1,9 +1,9 @@
 import type { Db } from "mongodb";
-import { CACHE_KEYS } from "@/server/cache/cache-keys";
 import { cacheService } from "@/server/cache/cache.service";
 import { parseObjectId } from "@/server/db/object-id";
 import { withMongoTransaction } from "@/server/db/transaction";
 import { NotFoundError } from "@/server/http/errors";
+import { CACHE_PREFIX } from "@/shared/constants/domain.constants";
 import {
   createCommentBodySchema,
   type CreateCommentBody,
@@ -99,7 +99,7 @@ export class CommentsService {
     );
 
     if (!this.targetDb) {
-      await cacheService.del(CACHE_KEYS.topCreators(5));
+      await cacheService.delByPrefix(`${CACHE_PREFIX}:`);
     }
 
     return {

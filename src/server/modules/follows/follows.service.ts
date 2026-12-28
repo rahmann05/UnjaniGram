@@ -1,5 +1,4 @@
 import { MongoServerError, type Db, type ObjectId } from "mongodb";
-import { CACHE_KEYS } from "@/server/cache/cache-keys";
 import { cacheService } from "@/server/cache/cache.service";
 import { parseObjectId } from "@/server/db/object-id";
 import { withMongoTransaction } from "@/server/db/transaction";
@@ -8,6 +7,7 @@ import {
   ConflictError,
   NotFoundError,
 } from "@/server/http/errors";
+import { CACHE_PREFIX } from "@/shared/constants/domain.constants";
 import {
   followActionBodySchema,
   unfollowActionBodySchema,
@@ -62,7 +62,9 @@ export class FollowsService {
       simulateFailure?: boolean;
     }
   ): Promise<FollowActionResultDto> {
-    if (input.followerId === input.followingId) {
+    const followerId = parseObjectId(input.followerId);
+    const followingId = parseObjectId(input.followingId);
+    if (followerId.equals(followingId)) {
       throw new BadRequestError(
         "CANNOT_FOLLOW_SELF",
         "Anda tidak dapat mengikuti akun sendiri."
@@ -70,8 +72,6 @@ export class FollowsService {
     }
 
     const parsed = followActionBodySchema.parse(input);
-    const followerId = parseObjectId(parsed.followerId);
-    const followingId = parseObjectId(parsed.followingId);
 
     const [beforeStats, notificationsCountBefore] = await Promise.all([
       this.readStatsSnapshot(followerId, followingId),
@@ -155,9 +155,11 @@ export class FollowsService {
       ]);
 
       if (!this.targetDb) {
-        await cacheService.del([
-          CACHE_KEYS.homeFeed(parsed.followerId, 10),
-          CACHE_KEYS.topCreators(5),
+        await Promise.all([
+          cacheService.delByPrefix(
+            `${CACHE_PREFIX}:feed:${followerId.toHexString()}:`
+          ),
+          cacheService.delByPrefix(`${CACHE_PREFIX}:creators:`),
         ]);
       }
 
@@ -218,16 +220,16 @@ export class FollowsService {
   async unfollowUser(
     input: UnfollowActionBody
   ): Promise<UnfollowActionResultDto> {
-    if (input.followerId === input.followingId) {
+    const followerId = parseObjectId(input.followerId);
+    const followingId = parseObjectId(input.followingId);
+    if (followerId.equals(followingId)) {
       throw new BadRequestError(
         "CANNOT_FOLLOW_SELF",
         "Anda tidak dapat berhenti mengikuti akun sendiri."
       );
     }
 
-    const parsed = unfollowActionBodySchema.parse(input);
-    const followerId = parseObjectId(parsed.followerId);
-    const followingId = parseObjectId(parsed.followingId);
+    unfollowActionBodySchema.parse(input);
     const beforeStats = await this.readStatsSnapshot(followerId, followingId);
 
     await withMongoTransaction(async ({ db, session }) => {
@@ -264,9 +266,11 @@ export class FollowsService {
     const afterStats = await this.readStatsSnapshot(followerId, followingId);
 
     if (!this.targetDb) {
-      await cacheService.del([
-        CACHE_KEYS.homeFeed(parsed.followerId, 10),
-        CACHE_KEYS.topCreators(5),
+      await Promise.all([
+        cacheService.delByPrefix(
+          `${CACHE_PREFIX}:feed:${followerId.toHexString()}:`
+        ),
+        cacheService.delByPrefix(`${CACHE_PREFIX}:creators:`),
       ]);
     }
 

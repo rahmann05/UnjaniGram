@@ -1,24 +1,27 @@
 import { z } from "zod";
 import { objectIdStringSchema } from "./common.schema";
 
-const followPairSchema = z.object({
+export const followPairBaseSchema = z.object({
   followerId: objectIdStringSchema,
   followingId: objectIdStringSchema,
 });
 
-export const followActionBodySchema = followPairSchema
-  .extend({
-    simulateFailure: z.boolean().default(false),
-  })
-  .refine((data) => data.followerId !== data.followingId, {
+export const followActionInputSchema = followPairBaseSchema.extend({
+  simulateFailure: z.boolean().default(false),
+});
+
+export const followActionBodySchema = followActionInputSchema.refine(
+  (data) => data.followerId.toLowerCase() !== data.followingId.toLowerCase(),
+  {
     message: "Anda tidak dapat mengikuti akun sendiri.",
     path: ["followingId"],
-  });
+  }
+);
 
 export type FollowActionBody = z.infer<typeof followActionBodySchema>;
 
-export const unfollowActionBodySchema = followPairSchema.refine(
-  (data) => data.followerId !== data.followingId,
+export const unfollowActionBodySchema = followPairBaseSchema.refine(
+  (data) => data.followerId.toLowerCase() !== data.followingId.toLowerCase(),
   {
     message: "Anda tidak dapat berhenti mengikuti akun sendiri.",
     path: ["followingId"],

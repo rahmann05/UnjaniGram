@@ -81,6 +81,33 @@ export class CacheService {
     }
   }
 
+  async delByPrefix(prefix: string): Promise<void> {
+    try {
+      const client = await getRedisClient();
+      if (!client) return;
+      const keys: string[] = [];
+      for await (const key of client.scanIterator({
+        MATCH: `${prefix}*`,
+        COUNT: 100,
+      })) {
+        if (Array.isArray(key)) {
+          keys.push(...key);
+        } else {
+          keys.push(key);
+        }
+      }
+      if (keys.length > 0) {
+        await client.del(keys);
+      }
+    } catch (error) {
+      console.warn(
+        "[CACHE_DEL_PREFIX_FALLBACK]",
+        prefix,
+        error instanceof Error ? error.message : error
+      );
+    }
+  }
+
   async remember<T>(
     key: string,
     ttlSeconds: number,

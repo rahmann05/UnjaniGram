@@ -1,9 +1,9 @@
 import type { Db } from "mongodb";
-import { CACHE_KEYS } from "@/server/cache/cache-keys";
 import { cacheService } from "@/server/cache/cache.service";
 import { parseObjectId } from "@/server/db/object-id";
 import { withMongoTransaction } from "@/server/db/transaction";
 import { NotFoundError } from "@/server/http/errors";
+import { CACHE_PREFIX } from "@/shared/constants/domain.constants";
 import {
   createPostBodySchema,
   type CreatePostBody,
@@ -69,10 +69,7 @@ export class PostsService {
     }, this.targetDb);
 
     if (!this.targetDb) {
-      await cacheService.del([
-        CACHE_KEYS.trending(24, 5),
-        CACHE_KEYS.topCreators(5),
-      ]);
+      await cacheService.delByPrefix(`${CACHE_PREFIX}:`);
     }
 
     return toPostDto(created);
@@ -159,7 +156,7 @@ export class PostsService {
     }, this.targetDb);
 
     if (!this.targetDb) {
-      await cacheService.del(CACHE_KEYS.topCreators(5));
+      await cacheService.delByPrefix(`${CACHE_PREFIX}:`);
     }
 
     return {
