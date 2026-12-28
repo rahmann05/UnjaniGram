@@ -12,10 +12,11 @@ export class TransactionNotSupportedError extends Error {
 }
 
 export async function withMongoTransaction<T>(
-  operation: (ctx: { session: ClientSession; db: Db }) => Promise<T>
+  operation: (ctx: { session: ClientSession; db: Db }) => Promise<T>,
+  targetDb?: Db
 ): Promise<T> {
   const client = await getMongoClient();
-  const db = await getDb();
+  const db = targetDb ?? (await getDb());
   const session = client.startSession();
 
   try {
